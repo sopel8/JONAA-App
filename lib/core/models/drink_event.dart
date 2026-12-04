@@ -18,7 +18,7 @@ class DrinkEvent {
   final double? waterTempC;
   final DrinkSource source;
 
-  /// '<deviceId>-<eventId>' for drinks from the bottle. Used to ignore
+  /// `<deviceId>-<eventId>` for drinks from the bottle. Used to ignore
   /// duplicates when the bottle re-sends events that were not acked yet.
   final String? deviceEventKey;
 

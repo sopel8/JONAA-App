@@ -49,7 +49,7 @@ DrinkLogPacket parseDrinkLogPacket(List<int> bytes) {
 }
 
 /// Turns a Drink-log notification into a [DrinkEvent].
-/// timestamp = now − secondsAgo; deviceEventKey = '<deviceId>-<eventId>'.
+/// timestamp = now − secondsAgo; deviceEventKey = `<deviceId>-<eventId>`.
 DrinkEvent parseDrinkLog(List<int> bytes, DateTime now, String deviceId) {
   final p = parseDrinkLogPacket(bytes);
   return DrinkEvent(
