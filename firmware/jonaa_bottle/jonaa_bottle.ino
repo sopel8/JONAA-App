@@ -53,9 +53,10 @@ const uint32_t STABLE_FOR_MS     = 3000;   // reading must be steady this long t
 const int      STABLE_BAND_ML    = 10;     // "steady" = all readings within this band
 const int      DRINK_MIN_ML      = 15;     // steady drop of at least this = a drink
 const int      REFILL_MIN_ML     = 50;     // steady rise of at least this = a refill (not logged)
-const uint32_t READING_NOTIFY_MS = 5000;   // send live values at least this often...
-const int      NOTIFY_ON_ML      = 5;      // ...or sooner if volume changes this much
-const int      NOTIFY_ON_TEMPX100 = 20;    // ...or temperature changes 0.2 C
+const uint32_t READING_NOTIFY_MS = 1000;   // send live values to the app at least this often...
+const uint32_t SERIAL_PRINT_MS   = 1000;   // status line on Serial this often
+const int      NOTIFY_ON_ML      = 2;      // ...or sooner if volume changes this much
+const int      NOTIFY_ON_TEMPX100 = 10;    // ...or temperature changes 0.1 C
 
 // ---------------------------------------------------------------- BLE protocol
 // MUST match lib/features/device/data/ble_constants.dart in the app
@@ -312,6 +313,11 @@ void sendNextLoggedDrink(uint32_t now) {
 
 void setup() {
   Serial.begin(115200);
+#if ARDUINO_USB_CDC_ON_BOOT
+  // USB serial waits up to 100 ms per print when no Serial Monitor is open,
+  // which made the OLED update slowly. Don't wait: drop the text instead.
+  Serial.setTxTimeoutMs(0);
+#endif
   analogSetAttenuation(ADC_11db);  // lets the ADC read up to about 2.5-3.1 V
 
   prefs.begin("jonaa", false);
@@ -340,6 +346,7 @@ void setup() {
 }
 
 uint32_t lastNotifyMs = 0;
+uint32_t lastPrintMs = 0;
 ReadingPacket lastSent{};
 
 void loop() {
@@ -385,11 +392,11 @@ void loop() {
     lastSent = p;
   }
 
-  Serial.print("mV: ");      Serial.print(mv, 1);
-  Serial.print("  |  ml: "); Serial.print(ml, 0);
-  Serial.print("  |  C: ");  Serial.print(t, 1);
-  Serial.print("  |  ");     Serial.print(bleConnected() ? "app connected" : "advertising");
-  Serial.print("  |  drinks waiting: "); Serial.println(drinkCount);
+  if (now - lastPrintMs >= SERIAL_PRINT_MS) {   // once a second is plenty
+    lastPrintMs = now;
+    Serial.printf("mV: %.1f  |  ml: %.0f  |  C: %.1f  |  %s  |  drinks waiting: %d\n", mv, ml, t,
+                  bleConnected() ? "app connected" : "advertising", drinkCount);
+  }
 
   display.clearDisplay();
   display.setTextSize(1);
@@ -402,5 +409,5 @@ void loop() {
   display.print(" ml");
   display.display();
 
-  delay(200);
+  delay(50);
 }

@@ -22,7 +22,7 @@ Calibrate once (saved in flash): empty bottle → `t` on Serial or **Device → 
 
 ## 2. Check the bottle on its own
 
-Open `tools/ble_test.html` in **Chrome or Edge** (laptop or Android) → **Connect** → pick `HydroBottle-XXXX`. Values should update every 5 s. If this doesn't work, the app won't either — fix the firmware first. (nRF Connect on a phone works too.)
+Open `tools/ble_test.html` in **Chrome or Edge** (laptop or Android) → **Connect** → pick `HydroBottle-XXXX`. Values should update about once a second. If this doesn't work, the app won't either — fix the firmware first. (nRF Connect on a phone works too.)
 
 ## 3. Run the app in the browser
 
