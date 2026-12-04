@@ -254,7 +254,7 @@ void bleBegin() {
   ReadingPacket empty{};
   empty.battery = BATTERY_UNKNOWN;
   readingChar->setValue((uint8_t*)&empty, sizeof(empty));
-  svc->start();
+  // (services start automatically with NimBLE 2.x)
 
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   adv->addServiceUUID(SVC_UUID);   // lets Chrome / iPhone find the bottle by its service
