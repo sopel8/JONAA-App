@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HydroBottle BLE tester</title>
+<style>
+  body { font: 16px system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+  button { font: inherit; padding: 8px 14px; margin: 4px 4px 4px 0; }
+  .vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+  .vals div { border: 1px solid #ccc; border-radius: 8px; padding: 12px; text-align: center; }
+  .vals b { display: block; font-size: 28px; }
+  pre { background: #f4f6f8; padding: 12px; border-radius: 8px; height: 260px; overflow: auto; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>HydroBottle BLE tester</h1>
+<p>Checks the bottle without the Flutter app. Open this file in <b>Chrome or Edge</b> (laptop or Android),
+  over https or straight from disk/localhost. Not supported in Safari or on iPhone.</p>
+
+<button id="connect">Connect</button>
+<button id="sync" disabled>Send drink log (0x10)</button>
+<button id="empty" disabled>Calibrate empty (0x01)</button>
+<button id="full" disabled>Calibrate full (0x02)</button>
+<button id="disconnect" disabled>Disconnect</button>
+
+<div class="vals">
+  <div>Water<b id="vol">–</b>ml</div>
+  <div>Temp<b id="temp">–</b>°C</div>
+  <div>Battery<b id="bat">–</b>%</div>
+</div>
+<pre id="log"></pre>
+
+<script>
+// Must match firmware/hydro_bottle/include/protocol.h
+const SVC = 'a1b20000-7c3d-4e5f-9a1b-2c3d4e5f6a70';
+const READING = 'a1b20001-7c3d-4e5f-9a1b-2c3d4e5f6a70';
+const DRINKLOG = 'a1b20002-7c3d-4e5f-9a1b-2c3d4e5f6a70';
+const COMMAND = 'a1b20003-7c3d-4e5f-9a1b-2c3d4e5f6a70';
+const FWINFO = 'a1b20004-7c3d-4e5f-9a1b-2c3d4e5f6a70';
+
+const $ = (id) => document.getElementById(id);
+const log = (msg) => { $('log').textContent = `${new Date().toLocaleTimeString()}  ${msg}\n` + $('log').textContent; };
+let device, command;
+
+function setConnected(on) {
+  for (const id of ['sync', 'empty', 'full', 'disconnect']) $(id).disabled = !on;
+  $('connect').disabled = on;
+}
+
+function onReading(e) {
+  const v = e.target.value; // DataView
+  const temp = v.getInt16(0, true) / 100, vol = v.getUint16(2, true), bat = v.getUint8(4);
+  $('temp').textContent = temp.toFixed(1);
+  $('vol').textContent = vol;
+  $('bat').textContent = bat === 0xff ? '?' : bat;
+}
+
+function onDrink(e) {
+  const v = e.target.value;
+  const id = v.getUint32(0, true), ago = v.getUint32(4, true), ml = v.getUint16(8, true), t = v.getInt16(10, true) / 100;
+  log(`drink #${id}: ${ml} ml, ${ago}s ago, ${t.toFixed(1)} °C`);
+  // ack it, like the app does after saving
+  const ack = new Uint8Array([0x11, id & 0xff, (id >> 8) & 0xff, (id >> 16) & 0xff, (id >>> 24) & 0xff]);
+  command.writeValueWithResponse(ack).catch((err) => log('ack failed: ' + err));
+}
+
+$('connect').onclick = async () => {
+  if (!navigator.bluetooth) return log('Web Bluetooth not available in this browser.');
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+    device.addEventListener('gattserverdisconnected', () => { log('disconnected'); setConnected(false); });
+    log('connecting to ' + device.name);
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    const reading = await svc.getCharacteristic(READING);
+    reading.addEventListener('characteristicvaluechanged', onReading);
+    await reading.startNotifications();
+    onReading({ target: { value: await reading.readValue() } });
+    const drinks = await svc.getCharacteristic(DRINKLOG);
+    drinks.addEventListener('characteristicvaluechanged', onDrink);
+    await drinks.startNotifications();
+    command = await svc.getCharacteristic(COMMAND);
+    const fw = new TextDecoder().decode(await (await svc.getCharacteristic(FWINFO)).readValue());
+    log(`connected, firmware ${fw}`);
+    setConnected(true);
+  } catch (err) {
+    log('error: ' + err);
+  }
+};
+
+$('sync').onclick = () => command.writeValueWithResponse(new Uint8Array([0x10])).then(() => log('asked for drink log'));
+$('empty').onclick = () => command.writeValueWithResponse(new Uint8Array([0x01])).then(() => log('calibrated empty'));
+$('full').onclick = () => {
+  const ml = parseInt(prompt('Capacity in ml?', '750'), 10);
+  if (!(ml > 0)) return;
+  command.writeValueWithResponse(new Uint8Array([0x02, ml & 0xff, (ml >> 8) & 0xff])).then(() => log(`calibrated full: ${ml} ml`));
+};
+$('disconnect').onclick = () => device && device.gatt.disconnect();
+</script>
+</body>
+</html>

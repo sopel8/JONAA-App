@@ -1,0 +1,24 @@
+name: hydrobottle
+description: JONAA smart water bottle app (ESP32-C3 + Flutter).
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.0
+  flutter_blue_plus: ^2.3.16
+  shared_preferences: ^2.3.0
+  intl: ^0.20.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
