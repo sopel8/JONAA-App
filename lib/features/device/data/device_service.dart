@@ -44,6 +44,7 @@ abstract class DeviceService {
   Future<bool> reconnectLast();
 
   Future<void> calibrateEmpty();
+  /// Sets the scale from the water now in the bottle (load cell: any known amount).
   Future<void> calibrateFull(int capacityMl);
 
   /// Asks the bottle to send every drink it hasn't had acknowledged (0x10).

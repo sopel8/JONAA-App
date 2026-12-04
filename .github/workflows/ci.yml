@@ -23,21 +23,16 @@ jobs:
       - run: flutter build web --release
 
   firmware:
-    name: Firmware build (fake + real sensors)
+    name: Firmware compile (Arduino, ESP32-C3)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: firmware/hydro_bottle
+    env:
+      ESP32_URL: https://espressif.github.io/arduino-esp32/package_esp32_index.json
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/pip
-            ~/.platformio/.cache
-          key: pio-${{ hashFiles('firmware/hydro_bottle/platformio.ini') }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: pip install --upgrade platformio
-      - run: pio run
+      - uses: arduino/setup-arduino-cli@v2
+      - run: arduino-cli core update-index --additional-urls "$ESP32_URL"
+      - run: arduino-cli core install esp32:esp32 --additional-urls "$ESP32_URL"
+      - run: arduino-cli lib install "NimBLE-Arduino" "Adafruit SSD1306" "Adafruit GFX Library"
+      - run: arduino-cli compile --fqbn esp32:esp32:esp32c3 --warnings default firmware/jonaa_bottle
+      - name: Compile with USB CDC On Boot (Super Mini setting)
+        run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc --warnings default firmware/jonaa_bottle
