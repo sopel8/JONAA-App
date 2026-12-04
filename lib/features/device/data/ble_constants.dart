@@ -1,7 +1,7 @@
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
 /// BLE protocol (plan section 3b). MUST stay identical to
-/// firmware/hydro_bottle/include/protocol.h.
+/// firmware/jonaa_bottle/jonaa_bottle.ino (BLE protocol section).
 abstract final class BleIds {
   static const deviceNamePrefix = 'HydroBottle';
 

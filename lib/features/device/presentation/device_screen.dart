@@ -131,7 +131,7 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
             ListTile(
               leading: const Icon(Icons.tune),
               title: const Text('Calibrate'),
-              subtitle: const Text('Empty → full, so volume readings are right'),
+              subtitle: const Text('Tare empty, then a known amount of water'),
               onTap: () => context.go('/device/calibrate'),
             ),
             ListTile(
