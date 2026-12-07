@@ -5,6 +5,7 @@ import '../features/device/data/device_service.dart';
 import '../features/device/data/drink_sync.dart';
 import '../features/device/data/mock_device_service.dart';
 import '../features/hydration/data/drink_repository.dart';
+import '../features/stats/domain/week_summary.dart';
 import 'models/bottle_reading.dart';
 import 'models/drink_event.dart';
 
@@ -54,4 +55,10 @@ final last7DaysDrinksProvider = StreamProvider<List<DrinkEvent>>((ref) {
   return ref
       .watch(drinkRepositoryProvider)
       .watchDrinks(tomorrow.subtract(const Duration(days: 7)), tomorrow);
+});
+
+/// Last 7 days totalled per day, for the Today and Stats screens.
+final weekSummaryProvider = Provider<WeekSummary>((ref) {
+  final drinks = ref.watch(last7DaysDrinksProvider).valueOrNull ?? const <DrinkEvent>[];
+  return WeekSummary.fromDrinks(drinks, today: DateTime.now(), goalMl: ref.watch(dailyGoalProvider));
 });
