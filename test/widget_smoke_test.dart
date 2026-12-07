@@ -19,13 +19,26 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Today'), findsWidgets);
-    for (final tab in ['Stats', 'History', 'Device', 'Settings']) {
-      expect(find.text(tab), findsOneWidget);
+    final nav = find.byType(NavigationBar);
+    for (final tab in ['Today', 'Stats', 'History', 'Device', 'Settings']) {
+      expect(find.descendant(of: nav, matching: find.text(tab)), findsOneWidget);
     }
-    expect(find.text('Bottle not connected'), findsOneWidget);
 
-    await tester.tap(find.text('Device'));
+    // Main screen, top to bottom: bottle readings, stats + notifications, drank today.
+    expect(find.text('Water in bottle'), findsOneWidget);
+    expect(find.text('Temperature'), findsOneWidget);
+    expect(find.text('Bottle not connected'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('See all'), findsOneWidget);
+    expect(find.text('Drank today'), findsOneWidget);
+    expect(find.text('No drinks yet today.'), findsOneWidget);
+    final y = [
+      for (final label in ['Water in bottle', 'Notifications', 'Drank today'])
+        tester.getTopLeft(find.text(label)).dy,
+    ];
+    expect(y[0] < y[1] && y[1] < y[2], isTrue);
+
+    await tester.tap(find.descendant(of: nav, matching: find.text('Device')));
     await tester.pumpAndSettle();
     expect(find.text('Pair bottle'), findsOneWidget);
 
